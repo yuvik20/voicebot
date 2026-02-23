@@ -6,16 +6,16 @@ from services.ner_service import extract_entities
 # Temporary in-memory session store
 user_sessions = {}
 
+
 def is_valid_phone(phone: str):
-    # Static rule → exactly 10 digits
-    return bool(re.fullmatch(r"\d{10}", phone))
+    return bool(re.fullmatch(r"[6-9]\d{9}", phone))
 
 
 def handle_complaint(session_id: str, message: str):
 
     # First time complaint click
     if session_id not in user_sessions:
-        user_sessions[session_id] = {"step": "ASK_PHONE"}
+        user_sessions[session_id] = {"step": "ASK_PHONE","entities": {}}
         return "Please enter your 10 digit phone number."
 
     step = user_sessions[session_id]["step"]
@@ -31,11 +31,26 @@ def handle_complaint(session_id: str, message: str):
         return "Phone number verified. Please write your complaint in detail."
 
     elif step == "ASK_COMPLAINT":
-
         phone = user_sessions[session_id]["phone"]
 
+        # Extract entities using Sarvam NER
         entities = extract_entities(message)
+        if not isinstance(entities, dict):
+            entities = {}
 
+        required_fields = ["user_name", "address", "company_name"]
+
+        missing_fields = []
+
+        for field in required_fields:
+            if not entities.get(field):
+                missing_fields.append(field)
+
+        # If missing entities → ask again
+        if missing_fields:
+            return f"Please provide your {missing_fields[0]}."
+
+        # If all entities present → save complaint
         db = SessionLocal()
 
         complaint = Complaint(
@@ -51,5 +66,3 @@ def handle_complaint(session_id: str, message: str):
         del user_sessions[session_id]
 
         return "Your complaint has been registered successfully."
-
-    return "Something went wrong."

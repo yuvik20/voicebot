@@ -12,3 +12,18 @@ def beautify_answer(raw_answer: str) -> str:
     """
     # Placeholder: return as-is until Sarvam API is wired
     return raw_answer
+
+def extract_entities_from_text(text):
+    prompt = f"""
+    Extract the following entities from the text:
+    - user_name
+    - address
+    - company_name
+
+    Return JSON format.
+
+    Text: {text}
+    """
+
+    # call sarvam api here
+    # return parsed json

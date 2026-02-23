@@ -1,13 +1,52 @@
-import spacy
+import os
 import json
+import requests
+from dotenv import load_dotenv
 
-nlp = spacy.load("en_core_web_sm")
+load_dotenv()
+
+SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
 
 def extract_entities(text: str):
-    doc = nlp(text)
 
-    entities = {}
-    for ent in doc.ents:
-        entities[ent.label_] = ent.text
+    url = "https://api.sarvam.ai/v1/chat/completions"
 
-    return json.dumps(entities)
+    headers = {
+        "Authorization": f"Bearer {SARVAM_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    prompt = f"""
+    Extract the following entities from the complaint text:
+    - name
+    - address
+    - company_name
+
+    Return output strictly in JSON format:
+    {{
+        "name": "",
+        "address": "",
+        "company_name": ""
+    }}
+
+    Complaint:
+    {text}
+    """
+
+    payload = {
+        "model": "sarvam-m",   # apna model name daalo
+        "messages": [
+            {"role": "user", "content": prompt}
+        ],
+        "temperature": 0
+    }
+
+    response = requests.post(url, headers=headers, json=payload)
+
+    result = response.json()
+
+    try:
+        content = result["choices"][0]["message"]["content"]
+        return json.loads(content)
+    except:
+        return {}
