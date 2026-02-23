@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Bot</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: white;
+        }
+
+        .chat-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #4F46E5;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .chat-box {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 320px;
+            height: 450px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: #4F46E5;
+            color: white;
+            padding: 10px;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+
+        .mode-buttons {
+            padding: 10px;
+            text-align: center;
+        }
+
+        .mode-buttons button {
+            margin: 5px;
+            padding: 6px 12px;
+            background: #4F46E5;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        .chat-input {
+            display: flex;
+            border-top: 1px solid #ddd;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            outline: none;
+        }
+
+        .chat-input button {
+            background: #4F46E5;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+
+        .user-msg {
+            text-align: right;
+            margin: 5px 0;
+            color: blue;
+        }
+
+        .bot-msg {
+            text-align: left;
+            margin: 5px 0;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+
+<button class="chat-button" onclick="toggleChat()">💬</button>
+
+<div class="chat-box" id="chatBox">
+    <div class="chat-header">Voice Bot</div>
+
+    <div class="mode-buttons">
+        <button onclick="setMode('faq')">FAQ</button>
+        <button onclick="setMode('complaint')">Complaint</button>
+    </div>
+
+    <div class="chat-messages" id="messages"></div>
+
+    <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Type your message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+let currentMode = null;
+
+function toggleChat() {
+    const box = document.getElementById("chatBox");
+    box.style.display = box.style.display === "flex" ? "none" : "flex";
+}
+
+function setMode(mode) {
+    currentMode = mode;
+    const messagesDiv = document.getElementById("messages");
+    messagesDiv.innerHTML = "";
+
+    if (mode === "faq") {
+        messagesDiv.innerHTML += `<div class="bot-msg">You selected FAQ. Ask your question.</div>`;
+    } else {
+        messagesDiv.innerHTML += `<div class="bot-msg">You selected Complaint. Please enter your 10-digit phone number.</div>`;
+    }
+}
+
+async function sendMessage() {
+    if (!currentMode) {
+        alert("Please select FAQ or Complaint first.");
+        return;
+    }
+
+    const input = document.getElementById("userInput");
+    const message = input.value.trim();
+    if (!message) return;
+
+    const messagesDiv = document.getElementById("messages");
+    messagesDiv.innerHTML += `<div class="user-msg">${message}</div>`;
+    input.value = "";
+
+    const response = await fetch("http://127.0.0.1:9000/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            message: message,
+            session_id: "test-session",
+            mode: currentMode
+        })
+    });
+
+    const data = await response.json();
+
+    messagesDiv.innerHTML += `<div class="bot-msg">${data.response}</div>`;
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+</script>
+
+</body>
+</html>
