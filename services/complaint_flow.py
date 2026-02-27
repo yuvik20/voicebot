@@ -2,6 +2,7 @@ import re
 from db.db import SessionLocal
 from models.complaint import Complaint
 from services.ner_service import extract_entities
+import json
 
 # Temporary in-memory session store
 user_sessions = {}
@@ -15,7 +16,15 @@ def handle_complaint(session_id: str, message: str):
 
     # First time complaint click
     if session_id not in user_sessions:
-        user_sessions[session_id] = {"step": "ASK_PHONE","entities": {}}
+        user_sessions[session_id] = {
+            "step": "ASK_PHONE",
+            "entities": {
+                "name": None,
+                "address": None,
+                "company_name": None,
+                "complaint_summary": None
+            }
+        }
         return "Please enter your 10 digit phone number."
 
     step = user_sessions[session_id]["step"]
@@ -32,32 +41,42 @@ def handle_complaint(session_id: str, message: str):
 
     elif step == "ASK_COMPLAINT":
         phone = user_sessions[session_id]["phone"]
-
-        # Extract entities using Sarvam NER
         entities = extract_entities(message)
-        if not isinstance(entities, dict):
-            entities = {}
 
-        required_fields = ["user_name", "address", "company_name"]
+        stored_entities = user_sessions[session_id]["entities"]
 
-        missing_fields = []
+        for key, value in entities.items():
+            if value and not stored_entities.get(key):
+                stored_entities[key] = value
 
-        for field in required_fields:
-            if not entities.get(field):
-                missing_fields.append(field)
+        missing_fields = [
+            key for key, value in stored_entities.items() if not value
+        ]
 
-        # If missing entities → ask again
         if missing_fields:
-            return f"Please provide your {missing_fields[0]}."
+            friendly_names = {
+                "name": "full name",
+                "address": "complete address",
+                "company_name": "company name",
+                "complaint_summary": "complaint details"
+            }
 
-        # If all entities present → save complaint
+            field = missing_fields[0]
+            return f"Please provide your {friendly_names[field]}."
+        # ✅ All entities collected → save complaint
         db = SessionLocal()
 
         complaint = Complaint(
             phone=phone,
-            complaint_text=message,
-            extracted_entities=entities
+            complaint_text=stored_entities["complaint_summary"],
+            extracted_entities=json.dumps(stored_entities)
         )
+
+        # complaint = Complaint(
+        #     phone=phone,
+        #     complaint_text=message,
+        #     extracted_entities=stored_entities
+        # )
 
         db.add(complaint)
         db.commit()

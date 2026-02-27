@@ -20,6 +20,8 @@ def chat(request: ChatRequest):
 
     elif request.mode == "complaint":
         response = handle_complaint(request.session_id, request.message)
+        
+        
         return {"response": response}
 
     return {"response": "Invalid mode selected."}

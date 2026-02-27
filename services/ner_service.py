@@ -17,21 +17,34 @@ def extract_entities(text: str):
     }
 
     prompt = f"""
-    Extract the following entities from the complaint text:
-    - name
-    - address
-    - company_name
+    You are a strict complaint data validator and extractor.
 
-    Return output strictly in JSON format:
+    Extract the following fields from the complaint text:
+
+    - name (must be a real human name, not random words)
+    - address (must be a real city/state/full address, not random text)
+    - company_name (must be a realistic company/shop/platform name)
+    - complaint_summary (clear 1-line complaint description)
+
+    STRICT RULES:
+    - If a value is unclear, incomplete, fake, or random text → return null.
+    - If address is something like "livin", "uno", "abc", return null.
+    - If company name looks fake or meaningless, return null.
+    - If name is not a proper human name, return null.
+
+    Return ONLY valid JSON in this format:
+
     {{
-        "name": "",
-        "address": "",
-        "company_name": ""
+        "name": null,
+        "address": null,
+        "company_name": null,
+        "complaint_summary": null
     }}
-
-    Complaint:
+    
+    Complaint text:
     {text}
     """
+
 
     payload = {
         "model": "sarvam-m",   # apna model name daalo

@@ -1,4 +1,5 @@
 from sqlalchemy import Column, String, Text
+from sqlalchemy.dialects.postgresql import JSON
 from db.db import Base
 import uuid
 
@@ -9,3 +10,4 @@ class Complaint(Base):
     phone = Column(String)
     complaint_text = Column(Text)
     extracted_entities = Column(Text)
+    extracted_entities = Column(JSON)
