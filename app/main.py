@@ -7,6 +7,7 @@ from routes.chat import router
 import logging
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+import os
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,8 +32,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+from pathlib import Path
 
-app.mount("/static", StaticFiles(directory="frontend"), name="static")
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+app.mount(
+    "/static",
+    StaticFiles(directory=BASE_DIR / "frontend"),
+    name="static"
+)
 
 @app.get("/")
 def serve_ui():
